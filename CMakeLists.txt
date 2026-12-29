@@ -104,6 +104,15 @@ if(OMPL_BUILD_PYTHON_BINDINGS)
 endif()
 
 enable_testing()
+
+# Optional analytical residual extension. Default OMPL/FLASK behavior is unchanged.
+option(OMPL_BUILD_FLASK_RESIDUAL "Build analytical residual FLASK extension and tests" OFF)
+add_feature_info(OMPL_BUILD_FLASK_RESIDUAL "${OMPL_BUILD_FLASK_RESIDUAL}" "Analytical residual steering and native held-command qualification.")
+if(OMPL_BUILD_FLASK_RESIDUAL)
+    set(FLASK_RESIDUAL_OMPL ON)
+    add_subdirectory(extensions/flask_residual)
+endif()
+
 add_subdirectory(tests)
 
 add_subdirectory(demos)

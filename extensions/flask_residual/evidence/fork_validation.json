@@ -1,0 +1,55 @@
+{
+  "validation_date": "2026-12-29",
+  "base_repository": "https://github.com/ompl/ompl",
+  "base_commit": "ac1e5f33e1d7005f80f1ed015ecfe25400e58988",
+  "branch": "residual-flask-review",
+  "build": {
+    "clean_release_build_passed": true,
+    "compiler": "GCC13.3",
+    "vamp": false,
+    "python_bindings": false,
+    "upstream_tests": false,
+    "extension_enabled": true
+  },
+  "ctest": {
+    "tests": 8,
+    "failures": 0,
+    "names": [
+      "connector",
+      "ompl_directed_planner",
+      "properties",
+      "batch_validity",
+      "optimality",
+      "conditional_bounds",
+      "sampled_native_refinement",
+      "continuous_affine_flow"
+    ]
+  },
+  "default_off_exposes_no_extension_targets": true,
+  "portable_numpy_validation": {
+    "equation_contexts": 1000,
+    "selected_traces": 40,
+    "passed": true,
+    "receipt": "fork_portable_numpy_validation.json"
+  },
+  "saved_native_cart_execution": {
+    "executions": 100,
+    "native_successes": 100,
+    "strict_1e3_successes": 100,
+    "worst_raw_endpoint_l2": 0.00041139307976791013,
+    "scope": "replay of historical100 saved commands; not100 new searches"
+  },
+  "fresh_fork_native_smoke": {
+    "case": 0,
+    "plan_found": true,
+    "native_success": true,
+    "strict_1e3_pass": true,
+    "native_raw_endpoint_l2": 2.0178135713446893e-09,
+    "planning_wall_seconds": 4.916216749,
+    "commands_identical_to_historical_case0": true,
+    "scope": "repeat of historical cohort case0 on new official OMPL; not an additional independent query"
+  },
+  "empty_execution_cohort_rejected": true,
+  "source_identity_sha256": "84687b79fadaa6461e5ed282fa35210a8980a52293f622764cad5f088cc5dbc4",
+  "scope": "Local clean build/regression/replay checks. Remote GitHub Actions status is not asserted."
+}

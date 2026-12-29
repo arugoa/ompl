@@ -1,0 +1,15 @@
+{
+  "binary_sha256": "da87d582952bd5d98faee3b2c28ee4f9fba7f9ee4653e93cb6aed3b045b955be",
+  "source_sha256": {
+    "native_cart_driver.cpp": "ebd8b9f2ab80f71de3a3e1a4ea37cc781f978959c9acab21e643ff3fad09631f",
+    "native_cart.hpp": "bca6c4a5590458c26aaffa5542e27b82f5ce6c9260297ab6c36ca5b10ce5931f",
+    "cart_steering.hpp": "fedef3a1f11ef8ee285f79d9a3110ee395010fcf88765e2d410309a7709872de",
+    "continuous_session.hpp": "b77142b67c469bb08f24a91d85690a80298148d523172e8d10c3563f0c33d9f5",
+    "native_held.hpp": "4ba9dc628d936f57e0681b125c6a7fbc4f6a08469a117ee119ad985d1fa944da",
+    "grid_refined.hpp": "52ee50d560188e590720bc23aaba304065d5313dd8238dcc6ab2b88027b34ae5",
+    "native_graph.hpp": "1f99c2870078355abfe6d4f7c878dffe1906742bba6a200380ba740d7c726432"
+  },
+  "query_seed": 20261229,
+  "planner_rng": "92005 + case",
+  "no_tuning_on_this_cohort": true
+}

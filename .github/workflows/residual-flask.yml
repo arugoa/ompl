@@ -1,0 +1,32 @@
+name: Residual FLASK extension
+on:
+  push:
+    paths: ['extensions/flask_residual/**', 'CMakeLists.txt', '.github/workflows/residual-flask.yml']
+  pull_request:
+    paths: ['extensions/flask_residual/**', 'CMakeLists.txt', '.github/workflows/residual-flask.yml']
+  workflow_dispatch:
+jobs:
+  extension:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: sudo apt-get update && sudo apt-get install -y libeigen3-dev libboost-serialization-dev libboost-program-options-dev
+      - name: Configure
+        run: cmake -S . -B build/residual -DCMAKE_BUILD_TYPE=Release -DOMPL_BUILD_FLASK_RESIDUAL=ON -DOMPL_BUILD_VAMP=OFF -DOMPL_BUILD_PYTHON_BINDINGS=OFF -DOMPL_BUILD_DEMOS=OFF -DOMPL_BUILD_TESTS=OFF
+      - name: Build
+        run: cmake --build build/residual -j 2
+      - name: Test
+        run: ctest --test-dir build/residual --output-on-failure
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Replay all 100 saved native executions
+        run: |
+          python -m pip install numpy mujoco
+          python extensions/flask_residual/native_tasks/replay_cart.py --queries extensions/flask_residual/evidence/native_cart_protocol.json --traces extensions/flask_residual/evidence/native_cart_command_traces.jsonl --out build/residual/native-replay.json
+      - name: Fresh native-cart planning and execution smoke check
+        run: |
+          head -n 2 extensions/flask_residual/evidence/native_cart_queries.txt > build/residual/query0.txt
+          build/residual/extensions/flask_residual/residual_native_cart build/residual/query0.txt build/residual/query0-commands.jsonl > build/residual/query0-planning.jsonl
+          python extensions/flask_residual/native_tasks/replay_cart.py --queries extensions/flask_residual/evidence/native_cart_protocol.json --traces build/residual/query0-commands.jsonl --expected-executions 1 --out build/residual/query0-native.json

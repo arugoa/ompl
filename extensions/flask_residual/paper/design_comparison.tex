@@ -1,0 +1,614 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,landscape,margin=14mm]{geometry}
+\usepackage{amsmath,amssymb,mathtools,booktabs,array,xcolor,hyperref,centernot}
+\usepackage{algorithmicx,algpseudocode}
+\hypersetup{colorlinks=true,urlcolor=blue,linkcolor=blue}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\newcommand{\R}{\mathbb R}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\oldhead}{\textcolor{red!55!black}{\large\bfseries FLASK paper: fully flat}}
+\newcommand{\newhead}{\textcolor{blue!65!black}{\large\bfseries Residual extension: implemented}}
+\newcommand{\pair}[2]{\begin{minipage}[t]{.48\linewidth}\raggedright\oldhead\par\vspace{3pt}#1\end{minipage}\hfill\begin{minipage}[t]{.48\linewidth}\raggedright\newhead\par\vspace{3pt}#2\end{minipage}}
+\newcommand{\pageheading}[1]{\section*{#1}}
+\newcommand{\smallnote}[1]{{\small #1}}
+\begin{document}
+\begin{center}
+{\LARGE\bfseries FLASK with residual dynamics: mathematical comparison}\\[3pt]
+{\large Closed-form output steering $+$ boundary-preserving residual shooting}\\[3pt]
+December 28, 2026 \quad $\mid$ \quad Source, tests and measured limitations accompany this document
+\end{center}
+\smallnote{Notation translation: $\eta=Pz_{\rm paper}$ (output-major permutation), $v=w_{\rm paper}$, $q=r_{\rm paper}$.
+The packed jet is $(y_1,\dot y_1,\ldots,y_D^{(q-1)})$, with one complete derivative chain per output.
+The new internal state is $\xi\in\R^{n_\xi}$; $q$ is the number of output derivative levels.
+Left-column equations specialize the paper to its state-only lift assumption. Pseudocode is independently restated.}
+\pageheading{Plain-language comparison: what changes, and why?}
+\pair{
+\textbf{What FLASK does.} Instead of searching over every robot state and command,
+FLASK searches over a simpler output, such as position. For a fully flat system,
+a smooth output curve and its derivatives determine the complete robot state
+and command. The connector can therefore draw a polynomial between two output
+states and check the resulting robot motion quickly.
+
+\textbf{Why it is fast.} The connecting polynomial is available directly. Different
+points on it can be decoded and collision-checked together using SIMD hardware.
+There is no internal state that must be integrated from one time to the next.
+
+\textbf{What its optimum means.} For a chosen duration, the connector gives the
+least output-control effort among unconstrained output curves with those end
+conditions. Obstacles and actuator limits can make that curve invalid. The
+sampling planner must still find a route through the environment.
+
+\textbf{What it does not promise.} A finite RRTConnect run is not a certificate of
+the globally best route. The paper's asymptotic theory has additional assumptions
+and requires appropriate graph connections/cost updates. Exact continuous
+mathematics also does not make a sampled actuator exact.
+}{
+\textbf{What the extension adds.} In a partially flat chart, an output curve leaves
+some state unresolved: for example, planning cart position does not uniquely
+specify the pole's evolution without integrating its initial angle and velocity.
+Those remaining coordinates are the residual state.
+
+\textbf{How a connection is found.} Start with FLASK's polynomial. Add a few smooth
+bumps that leave its output endpoints unchanged. Adjust those bumps until the
+integrated residual reaches its required endpoint. The same physical actuators
+are used; there is no extra residual actuator.
+
+\textbf{Why the original proof cannot simply be reused.} The residual endpoint
+condition can be nonlinear, singular, or unreachable. A small bounded solver can
+miss a solution. A finite bump family also excludes some otherwise feasible
+curves. More sampling alone does not remove these limitations.
+
+\textbf{What is being strengthened.} The revised contribution minimizes actual
+output effort for affine residuals, checks nonlinear first-order optimality,
+and offers an explicit actuator-held planning refinement. Commands are planned
+using the held physical dynamics and then replayed independently. This is done
+before execution; it adds no state-feedback tracker or hidden command repair.
+}
+\vfill
+\smallnote{Reading guide: the following pages give the side-by-side equations and pseudocode,
+then distinguish proved conditional properties, numerical checks, and measured results.
+Microsecond local connection time, whole-search time, end-refinement time, and
+native execution accuracy are separate quantities. The strengthened stages are optional;
+no universal global-optimality or fixed-latency claim is made.}
+\newpage
+\pageheading{1. State, dynamics, and the boundary-value problem}
+\pair{
+\begin{align*}
+\eta&=(y,\dot y,\ldots,y^{(q-1)})\in\R^{Dq},\\
+v&=y^{(q)}\in\R^D,\\
+\dot\eta&=A\eta+Bv,\\
+x&=\alpha(\eta),\qquad u=\beta(\eta,v).
+\end{align*}
+\[
+ A=I_D\otimes\begin{bmatrix}0&1&&0\\&\ddots&\ddots&\\&&0&1\\0&&&0\end{bmatrix},
+ \qquad B=I_D\otimes e_q.
+\]
+\begin{align*}
+\min_{v,T>0}\;&\mathcal C=\rho T+\int_0^T v^\top Rv\dd t,\qquad R\succ0,\\
+\text{s.t. }&\dot\eta=A\eta+Bv,\\
+&\eta(0)=\eta_a,\quad\eta(T)=\eta_b.
+\end{align*}
+\[
+\dim(\text{planning state})=Dq.
+\]
+}{
+\begin{align*}
+z&=(\eta,\xi)=\Phi(x)\in\R^{Dq+n_\xi},\\
+\dot\eta&=A\eta+Bv\qquad\text{(unchanged)},\\
+\dot\xi&=g(\eta,v,\xi),\\
+x&=K(\eta,\xi)=\Phi^{-1}(\eta,\xi),\qquad u=\Omega(\eta,v,\xi).
+\end{align*}
+\begin{align*}
+\min_{v,T>0}\;&\rho T+\int_0^T v^\top Rv\dd t,\\
+\text{s.t. }&\dot\eta=A\eta+Bv,\quad\dot\xi=g(\eta,v,\xi),\\
+& (\eta,\xi)(0)=(\eta_a,\xi_a),\\
+& (\eta,\xi)(T)=(\eta_b,\xi_b).
+\end{align*}
+\[
+\boxed{\substack{\text{Implementation: bounded endpoint solve,}\\
+\text{not a solution of the full optimal-control problem.}}}
+\]
+\[
+ n_x=Dq+n_\xi,\quad D=n_u\quad\text{in all tested models}.
+\]
+Regularity on the selected chart: $\det D\Phi(x)\ne0$.
+$u$ retains the plant actuator units. No new actuator acts directly on $\xi$.
+}
+\vfill
+\smallnote{Paper reference: Duong et al., \emph{Ultrafast Sampling-based Kinodynamic Planning via Differential Flatness},
+\href{https://arxiv.org/html/2603.16059v4}{revision 4}, Eqs.~(14)--(26), Algorithms~1--4, and Assumption~1.
+Regular local normal-form maps are inputs to the extension; it does not automatically discover them.}
+\newpage
+\pageheading{2. Closed-form seed versus residual endpoint correction}
+\pair{
+For fixed $T>0$, define
+\begin{align*}
+d_T&=\eta_b-e^{AT}\eta_a,\\
+W_T&=\int_0^T e^{A(T-s)}BR^{-1}B^\top
+                   e^{A^\top(T-s)}\dd s.
+\end{align*}
+Then
+\begin{align*}
+v_F(t)&=R^{-1}B^\top e^{A^\top(T-t)}W_T^{-1}d_T,\\
+\eta_F(t)&=e^{At}\eta_a+
+ \int_0^t e^{A(t-s)}Bv_F(s)\dd s,\\
+\mathcal C_F(T)&=\rho T+d_T^\top W_T^{-1}d_T.
+\end{align*}
+\[
+y_F(t)\in\mathbb P_{2q-1},\qquad
+T^*\in\arg\min_{T>0}\mathcal C_F(T).
+\]
+For $q=2$, $s=t/T$:
+\begin{align*}
+y_F(t)={}&(2s^3-3s^2+1)y_a\\
+&+T(s^3-2s^2+s)\dot y_a\\
+&+(-2s^3+3s^2)y_b\\
+&+T(s^3-s^2)\dot y_b.
+\end{align*}
+\[
+\boxed{\text{Fixed-time minimum output effort.}}
+\]
+}{
+Retain exactly the same $y_F$. Set
+\begin{align*}
+b_\ell(s)&=\sqrt{2(q+\ell)+1}\int_0^s\frac{(s-\tau)^{q-1}}{(q-1)!}P_{q+\ell}(2\tau-1)\dd\tau,\\
+y_c(t)&=y_F(t)+\sum_{\ell=0}^{L-1}c_\ell b_\ell(t/T),\\
+\eta_c&=(y_c,\ldots,y_c^{(q-1)}),\quad v_c=y_c^{(q)},\\
+\xi_{i+1}(c)&=\mathcal I_h[g;\eta_c,v_c](\xi_i(c)),\quad\xi_0=\xi_a,\\
+\Psi_{N,T}(c)&=\xi_N(c),\\
+e(c)&=S_\xi^{-1}\bigl(\Psi_{N,T}(c)-\xi_b\bigr).
+\end{align*}
+\[
+\partial_t^j b_\ell(t/T)\big|_{t=0,T}=0,
+\quad 0\le j<q
+\]
+\[
+\Longrightarrow\quad
+\boxed{\eta_c(0)=\eta_a,\quad\eta_c(T)=\eta_b\quad\forall c.}
+\]
+\begin{align*}
+ p&=DL,\qquad J(c)=\partial e/\partial c\in\R^{n_\xi\times p},\\
+Q_c&=T^{1-2q}I=U^\top U\quad(R=I),\\
+\Delta c&=U^{-1}(JU^{-1})^\dagger(Jc-e)-c,\\
+c^+&=c+\lambda\,\operatorname{cap}_{\Delta_{\max}}(\Delta c),
+\quad\lambda\in\{1,\tfrac12,\ldots\}.
+\end{align*}
+Here $P_n$ is the Legendre polynomial. The legacy bump basis spans the same
+space. Implemented: rank-aware SVD, bounded updates/backtracking, finite checks.
+Durations are explicit candidates; no new free-time optimality claim.
+Defaults in the local benchmark: $q=2$, $L=\lceil n_\xi/D\rceil+2\in\{3,4\}$,
+$N=64$, $I_{\max}=6$ for the first duration.
+\[
+ c\ne0\ \not\Rightarrow\ \mathcal C(c)=\min\mathcal C.
+\]
+}
+\newpage
+\pageheading{3. Endpoint authority, affine specialization, and sensitivities}
+\pair{
+Any feasible fixed-time variation satisfies
+\[
+v=v_F+w,\qquad
+\int_0^T e^{A(T-t)}Bw(t)\dd t=0.
+\]
+Consequently
+\begin{align*}
+\int_0^T v^\top Rv\dd t
+&=\int_0^T v_F^\top Rv_F\dd t
+ +\int_0^T w^\top Rw\dd t,\\
+\eta(T)&=\eta_b.
+\end{align*}
+The boundary map is linear, with a controllability Gramian.
+There is no internal-state boundary equation.
+\[
+ n_\xi=0\quad\Longrightarrow\quad
+ \text{ordinary fully flat steering remains applicable}.
+\]
+\vspace{6pt}
+\textbf{Original fixed-time property}
+\[
+ \eta_F(T)=\eta_b,\quad v_F\text{ minimizes output effort}.
+\]
+\textbf{Runtime structure}
+\[
+ \eta_F(t_j)\quad\text{is evaluable independently for each }t_j.
+\]
+}{
+\textbf{Local sufficient condition}
+\[
+\Psi(c_*)=\xi_b,\quad g\in C^1,\quad
+\operatorname{rank}J(c_*)=n_\xi
+\]
+\[
+\Longrightarrow\quad\text{nearby residual targets admit local corrections}.
+\]
+\[
+\operatorname{rank}J\le\min(n_\xi,DL),\qquad
+ g\equiv0\Longrightarrow\Psi(c)=\xi_a.
+\]
+\textbf{Affine case}
+\begin{align*}
+g&=F\xi+E\eta+Hv+b,\\
+\Psi(c)&=a+Mc,\\
+c_*&=Q_c^{-1}M^\top(MQ_c^{-1}M^\top)^{-1}(\xi_b-a)\quad\text{(implemented, full row rank)}.
+\end{align*}
+$M$ and its effort-weighted inverse are cached. The optional exact affine
+mode uses a continuous matrix-exponential endpoint map, rather than a time grid.
+A controllable linear augmented system can already be fully flat.
+
+\textbf{Euler-mode sensitivity identity}
+\begin{align*}
+ S_0&=0,\quad E_i=\partial_c\eta_i,\quad V_i=\partial_c v_i,\\
+ S_{i+1}&=(I+h g_\xi)S_i+h(g_\eta E_i+g_vV_i),\\
+ J&=S_\xi^{-1}S_N.
+\end{align*}
+The C++ implementation propagates fixed-size forward derivatives through the
+selected integrator; RK4 stages use their own curve times.
+\[
+\text{generic work}=O(I N p C_g+I n_\xi^2p),\qquad
+\text{residual dependency span}=\Omega(N).
+\]
+Output/basis tables are cached; decoding/collision batches remain independent
+after integration. Time-parallel nonlinear integration is not claimed.
+}
+\newpage
+\pageheading{4. Side-by-side connection algorithms}
+\pair{
+\small
+\textbf{Paper BVP branch: independently restated}
+\begin{algorithmic}[1]
+\Require Graph $\mathcal G=(V,E)$; flat-state domain
+\State Choose target $\eta_b$ and source $\eta_a\in V$
+\State Choose fixed/sampled $T$, or minimize $\mathcal C_F(T)$
+\State $(\eta_F,v_F)\gets\operatorname{ClosedFormBVP}(\eta_a,\eta_b,T)$
+\State Choose trajectory validation samples $\{t_j\}$
+\For{spatially distributed SIMD batches $\mathcal B$}
+  \State $x_j\gets\alpha(\eta_F(t_j))$, $j\in\mathcal B$
+  \State $u_j\gets\beta(\eta_F(t_j),v_F(t_j))$
+  \If{a state, command, or collision constraint fails}
+    \State \Return $\mathcal G$
+  \EndIf
+\EndFor
+\State Add target and polynomial edge to $\mathcal G$
+\State \Return $\mathcal G$
+\end{algorithmic}
+\vspace{8pt}
+\textbf{Shared sampling-planner shell}
+\begin{algorithmic}[1]
+\State Map the start and goal to planning coordinates
+\State Initialize the chosen graph/tree planner
+\While{search budget remains}
+  \State Attempt extensions using the local connector
+  \If{the goal is reached}
+    \State Extract and optionally simplify the path
+    \State \Return the lifted trajectory and commands
+  \EndIf
+\EndWhile
+\end{algorithmic}
+}{
+\small
+\textbf{Residual BVP branch: implemented procedure}
+\begin{algorithmic}[1]
+\Require $z_a=(\eta_a,\xi_a)$, $z_b=(\eta_b,\xi_b)$; $T,N,I_{\max}$
+\State $y_F\gets\operatorname{ClosedFormBVP}(\eta_a,\eta_b,T)$
+\State $c\gets0$; retain endpoint-null basis tables
+\For{$i=0,\ldots,I_{\max}$}
+  \State $\xi_{0:N}\gets\operatorname{Roll}(y_c,\xi_a)$
+  \State $e\gets S_\xi^{-1}(\xi_N-\xi_b)$
+  \If{$\norm{e}_\infty\le\epsilon_{\rm BVP}$}
+    \State \textbf{break}
+  \EndIf
+  \If{$i=I_{\max}$ or nonfinite rollout}
+    \State \Return \textsc{Rejected}
+  \EndIf
+  \State $J\gets$ cached affine map or compiled sensitivities
+  \State Compute the rank-aware minimum-effort linearized step $\Delta c$
+  \State Cap step; backtrack against the original endpoint error
+  \If{no trial decreases the error}
+    \State \Return \textsc{Rejected}
+  \EndIf
+  \State Update $c$
+\EndFor
+\State Check output boundaries and full decoded validity
+\If{continuous-model grid verification is enabled}
+  \State $\widetilde\xi\gets\operatorname{Roll}_{2N}(y_c,\xi_a)$
+  \State Check $\norm{S_\xi^{-1}(\widetilde\xi_{2N}-\xi_b)}_\infty$
+  \State Check decoded validity on this finer grid
+  \State Reject if tolerance/validity fails
+\EndIf
+\State \Return $(y_c,\xi_{0:N},T,\text{integration identity})$
+\end{algorithmic}
+\smallnote{Source matches this procedure: \texttt{connector.hpp}. Outer OMPL adapter tries the supplied durations,
+stores full-state directed edges, then performs global no-reset validation. A bounded legacy-basis
+feasibility attempt may follow a failed minimum-effort solve; counters include both phases.}
+}
+\newpage
+\pageheading{5. Path extraction: polynomial concatenation versus residual refinement}
+\pair{
+\[
+\eta_e(T_e)=\eta_{e+1}(0),\qquad e=1,\ldots,M-1.
+\]
+\[
+\eta(t)=\eta_e(t-\tau_e),\quad
+\tau_e=\sum_{j<e}T_j.
+\]
+\begin{align*}
+x(t)&=\alpha(\eta(t)),\\
+u(t)&=\beta(\eta(t),v(t)).
+\end{align*}
+\textbf{Optional paper shortcutting}
+\[
+\operatorname{BVP}(\eta_i,\eta_j)\quad+\quad
+\operatorname{Valid}\quad\Longrightarrow\quad
+\text{replace intermediate polynomial edges}.
+\]
+\[
+ t_{\rm plan}=t_{\rm search}+t_{\rm postprocess}.
+\]
+No internal initial condition must be propagated across a join.
+}{
+\[
+N_\ell=2^\ell N_0,\qquad \ell\in\{0,\ldots,\ell_{\max}\}.
+\]
+\begin{algorithmic}[1]
+\Require Extracted directed edges and their cached coefficients
+\For{permitted numerical refinement levels $\ell$}
+  \State $(\bar\eta,\bar\xi)\gets(\eta_{\rm start},\xi_{\rm start})$
+  \For{each extracted edge $e$ in forward order}
+    \State Warm-start $c_e$ from its cached coefficients
+    \State Reuse a validated cached edge only for an identical source/grid
+    \State Otherwise reconnect from $(\bar\eta,\bar\xi)$ on $N_\ell$
+    \State Abandon this level if a reconnection fails
+    \State Check model validity and planning-domain bounds
+    \State $(\bar\eta,\bar\xi)\gets$ the actual numerical terminal state
+  \EndFor
+  \State Verify the complete goal and all joins
+  \State Re-roll the \emph{entire} corrected path on $2N_\ell$, without resets
+  \If{finer-grid validity and goal checks pass}
+    \State \Return corrected path
+  \EndIf
+\EndFor
+\State \Return \textsc{Rejected}
+\end{algorithmic}
+\[
+\bar\xi_{e+1}(0):=\bar\xi_e(T_e),\qquad
+\text{never assigned from }\xi_{e+1}^{a,\rm sampled}.
+\]
+\[
+t_{\rm plan}=t_{\rm setup}+t_{\rm search}
+             +t_{\rm refinement}+t_{\rm export}.
+\]
+Higher grid levels apply only to the continuous analytical RK4 mode.
+No shortcutting is implemented in this release.
+The cache fast path preserves the actual source exactly.
+}
+\newpage
+\pageheading{6. Validation, integration conventions, and what is proved}
+\pair{
+\textbf{Closed-form validation samples}
+\[
+(\eta(t_j),v(t_j))\longmapsto
+(x_j,u_j)=(\alpha(\eta(t_j)),\beta(\eta(t_j),v(t_j))).
+\]
+\textbf{Continuous plant consistency, state-only lift}
+\[
+D\alpha(\eta)(A\eta+Bv)=f(\alpha(\eta),\beta(\eta,v)).
+\]
+With a regular exact map and matching initial state, uniqueness gives the
+same continuous plant trajectory.
+\[
+ \eta_{e+1}(0)=\eta_e(T_e).
+\]
+\textbf{Whole-query time accounting}
+\[
+ t_{\rm plan}=t_{\rm search}+t_{\rm simplification}
+ \quad\text{under the paper's reported convention}.
+\]
+\textbf{Geometry}
+\[
+ \{x(t_j)\}_{j\in\mathcal B}\quad\text{can be decoded/checked in batches}.
+\]
+The paper's exhaustivity/optimality analysis has its own regularity, clearance,
+sampling and planner assumptions.
+}{
+\textbf{Exact map identity needed for the same physical claim}
+\[
+DK(\eta,\xi)
+\begin{bmatrix}A\eta+Bv\\g(\eta,v,\xi)\end{bmatrix}
+=f(K(\eta,\xi),\Omega(\eta,v,\xi)).
+\]
+\textbf{Compatibility mode versus new analytical mode}
+\begin{align*}
+\mathcal I_h^{\rm Euler}:\quad&\xi^+=\xi+h g(t,\xi),\\
+k_1&=g(t,\xi),\quad k_2=g(t+h/2,\xi+hk_1/2),\\
+k_3&=g(t+h/2,\xi+hk_2/2),\quad k_4=g(t+h,\xi+hk_3),\\
+\mathcal I_h^{\rm RK4}:\quad&\xi^+=\xi+\tfrac h6(k_1+2k_2+2k_3+k_4).
+\end{align*}
+RK4 is an explicit analytical-only mode; no learned fixed-step map was changed.
+For every path edge, both verification passes carry the preceding residual:
+\[
+\xi_{e+1}^{\rm initial}=\xi_e^{\rm terminal}\quad\text{(no node reset)}.
+\]
+\begin{align*}
+\widehat\delta_N&=\norm{S_\xi^{-1}(\xi^{2N}(T)-\xi_b)}_\infty,\\
+\text{accept}&\Rightarrow\widehat\delta_N\le\epsilon_{\rm grid}.
+\end{align*}
+This is a numerical convergence test, not a rigorous error certificate.
+For held commands, with step defects $\varepsilon_i$:
+\[
+e_{i+1}\le L_i e_i+\varepsilon_i.
+\]
+\[
+\text{Boundary preservation}\ \centernot\Longrightarrow\
+\text{global reachability, native accuracy, or optimality}.
+\]
+}
+\newpage
+\pageheading{7. Analytical environments: plant equations and partial charts}
+\small
+\begin{tabular}{p{.47\linewidth}p{.47\linewidth}}
+\toprule
+\textbf{Physical model} & \textbf{New connector's exact continuous normal form}\\\midrule
+\(M(q)\ddot q+h(q,\dot q)=\begin{bmatrix}u\\0\end{bmatrix}\), after ordering actuated/passive coordinates.
+\(\displaystyle M=\begin{bmatrix}M_{aa}&M_{au}\\M_{ua}&M_{uu}\end{bmatrix}\).
+&
+\(\displaystyle y=q_a,\ \xi=(q_u,\dot q_u),\quad
+\ddot q_u=-M_{uu}^{-1}(M_{ua}v+h_u)\),
+\(\displaystyle u=M_{aa}v+M_{au}\ddot q_u+h_a\).
+\\[15pt]
+Same plant, noncollocated chart with equal actuator/passive dimensions.
+&
+\(\displaystyle y=q_u,\ \xi=(q_a,\dot q_a),\quad
+\ddot q_a=-M_{ua}^{-1}(M_{uu}v+h_u)\),
+\(\displaystyle u=M_{aa}\ddot q_a+M_{au}v+h_a\),
+\(\displaystyle |\det M_{ua}|\ge\sigma>0\).
+\\[15pt]
+Repository cart-pole, upright-angle convention:
+\(\displaystyle M=\begin{bmatrix}1.3&.15\cos\theta\\.15\cos\theta&.075\end{bmatrix}\),
+\(\displaystyle h=\begin{bmatrix}-.15\sin\theta\,\dot\theta^2\\-1.4715\sin\theta\end{bmatrix}\).
+& Two independently tested charts: collocated cart-position output and noncollocated pole-angle output.
+Native command: cart force, $|u|\le15$.
+\\[15pt]
+Two-link arm (repository acrobot and externally sourced DFKI geometry):
+\(\displaystyle M_{11}=I_1+I_2+m_2l_1^2+2m_2l_1r_2\cos q_2\),
+\(\displaystyle M_{12}=M_{21}=I_2+m_2l_1r_2\cos q_2,\quad M_{22}=I_2\).
+&
+\(\displaystyle h_1=-2b\sin q_2\dot q_1\dot q_2-b\sin q_2\dot q_2^2
++g[m_1r_1\sin q_1+m_2(l_1\sin q_1+r_2\sin(q_1+q_2))]\),
+\(\displaystyle h_2=b\sin q_2\dot q_1^2+gm_2r_2\sin(q_1+q_2),\quad b=m_2l_1r_2\).
+Actuator: elbow (acrobot) or shoulder (pendubot); both chart choices tested.
+\\[15pt]
+Repository towed mass, each spatial axis:
+\(\displaystyle \ddot q_a=u-F,\quad\ddot q_u=F,\quad
+F=4(q_a-q_u)+.4(\dot q_a-\dot q_u)\).
+&
+\(\displaystyle y=q_a,\quad\dot\xi=\begin{bmatrix}\dot q_u\\4(y-q_u)+.4(\dot y-\dot q_u)\end{bmatrix},\quad
+u=v+F\).
+Two outputs, four residual coordinates; affine specialization.
+\\[15pt]
+MIT planar quadrotor:
+\(\displaystyle \ddot x=-(u_1+u_2)\sin\theta,\quad
+\ddot z=(u_1+u_2)\cos\theta-g,\quad
+\ddot\theta=\tfrac\ell I(u_1-u_2)\).
+&
+\(\displaystyle y=(z,\theta),\quad\xi=(x,\dot x),\quad
+\dot\xi=\begin{bmatrix}\dot x\\-(v_z+g)\tan\theta\end{bmatrix}\),
+\(\displaystyle u_{1,2}=\tfrac12\left[\frac{v_z+g}{\cos\theta}\pm\frac I\ell v_\theta\right]\),
+\(\displaystyle |\cos\theta|\ge\sigma,\quad 0\le u_i\le15\).
+\\\bottomrule
+\end{tabular}
+\vfill
+\smallnote{Primary external sources: \href{https://underactuated.mit.edu/acrobot.html}{Tedrake, Underactuated Robotics, Chapter 3};
+\href{https://dfki-ric-underactuated-lab.github.io/double_pendulum/dynamics.html}{DFKI double-pendulum dynamics};
+\href{https://dfki-ric-underactuated-lab.github.io/real_ai_gym_leaderboard/pendubot_simulation_robustness_leaderboard_v1.html}{DFKI pendubot parameters}.
+The elbow-actuated DFKI case uses the same published mechanical parameters with the alternative actuator selection;
+these are local connection tests, not leaderboard swing-up scores.}
+\newpage
+\pageheading{8. Historical v1 measurements: retained comparison baseline}
+\input{results.tex}
+\vfill
+\pair{
+\small
+\textbf{Published timing context}
+\[
+ t_{\rm search}\approx90\ \mu\mathrm s,\quad
+ t_{\rm simplification}\approx40\ \mu\mathrm s
+\]
+for the paper's particular UR5 experiment.
+Different plants, hardware, collision backends and workloads prevent treating
+that value as a matched speed ratio for these tests.
+
+\textbf{Original structure retained}
+\[
+ \text{sampling planner}+\text{analytic output BVP}+\text{decoded validity}.
+\]
+}{
+\small
+\textbf{Implemented scope}
+\[
+\mathfrak M=\{(K,\Omega,g,\mathcal D):\text{provided regular continuous normal form}\}.
+\]
+\[
+\forall M\in\mathfrak M:\quad
+\text{accepted}\Rightarrow\text{tested endpoint/grid/constraint conditions}.
+\]
+\[
+\centernot\Rightarrow\quad
+\forall M,\forall(z_a,z_b),\ \exists\text{accepted connection}.
+\]
+No tracking, clipping repair, policy, hidden residual control, or analytical labels
+for a learned model were introduced. Collision checks are sampled. The first
+OMPL adapter deliberately uses full edges and disables intermediate insertion;
+finite-range residual interpolation is not claimed. Uniform chain order is
+required; mixed orders and hybrid/contact resets are outside this release.
+}
+
+\newpage
+\pageheading{9. Historical v1 failure: why continuous-reference command sampling was insufficient}
+\pair{
+\textbf{Exact continuous realization}
+\[
+ u_*(t)=\beta(\eta(t),v(t)),\qquad
+ x_*(t)=\alpha(\eta(t)).
+\]
+\[
+ D\alpha\,\dot\eta=f(x_*,u_*)
+ \quad\Longrightarrow\quad x_{\rm native}(t)=x_*(t)
+\]
+under exact initial conditions, exact continuous control, and uniqueness.
+
+\textbf{A held command changes the problem}
+\[
+ u_h(t)=u_*(t_i+h/2),\qquad t\in[t_i,t_i+h).
+\]
+\[
+ u_h(t)\ne u_*(t)\quad\text{generally, including fully flat plants.}
+\]
+For $\|f(x,u)-f(\tilde x,u)\|\le L_x\|x-\tilde x\|$ and
+$\|f(x,u)-f(x,\tilde u)\|\le L_u\|u-\tilde u\|$,
+\[
+\|x_h(T)-x_*(T)\|
+\le L_u\int_0^T e^{L_x(T-s)}\|u_h(s)-u_*(s)\|\dd s.
+\]
+Continuous flatness alone does not remove sampled-command error.
+}{
+\textbf{Residual/chart verification checks a different quantity}
+\[
+\widehat\delta_N=\|\xi_{2N}(T)-\xi_b\|
+\quad\centernot\Longrightarrow\quad
+\|x_h(T)-x_b\|\le\epsilon_x.
+\]
+\[
+ E_T\ \lesssim\ \underbrace{\kappa_K E_{\rm integration}}_{\text{chart discretization}}
+ +\underbrace{L_u\int_0^T e^{L_x(T-s)}\|u_h-u_*\|\dd s}_{\text{held-command realization}}.
+\]
+\textbf{Same 17 hard queries; same 10 returned RRT paths at every hold}
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule
+Hold ($\mu$s)&Chart plans&Native goals $<10^{-3}$&Worst native error\\
+\midrule
+500 &10/17&1/17&6.33\\
+50 &10/17&8/17&$9.41\,10^{-2}$\\
+25 &10/17&9/17&$2.35\,10^{-2}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Commands are decoded from the same curves; no native feedback, clipping,
+node reset, or endpoint retuning is used. Seven queries fail search/global
+verification. Even 25 $\mu$s holds do not fix the remaining long unstable path.
+\[
+\boxed{\substack{\text{This v1 failure motivates the explicit held-actuator}\\
+\text{planning refinement introduced on the following pages.}}}
+\]
+}
+\vfill
+\smallnote{The native acceptance gate is a separate measurement:
+$\operatorname{NativePass}=\operatorname{ChartPass}\wedge\|x_h(T)-x_b\|<10^{-3}$.
+The raw fields \texttt{verified\_plan}/\texttt{verified\_export} check numerical chart/command preparation only;
+\texttt{native\_goal\_pass} and recorded physical errors determine native accuracy.
+A deployment needs a model-specific integration/hold error bound or an independent native validation gate.
+This page preserves the v1 failure evidence; the strengthened held-actuator results follow.}
+\input{guarantees.tex}
+\end{document}

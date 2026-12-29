@@ -1,0 +1,28 @@
+{
+  "engine": "MuJoCo",
+  "version": "4.0.0",
+  "requested": 100,
+  "executed": 1,
+  "native_successes": 1,
+  "strict_1e3_successes": 1,
+  "worst_raw_endpoint_l2": 2.0178135713446893e-09,
+  "controller": "none; unchanged saved native forces; no clipping or settling",
+  "input_sha256": {
+    "/home/arihant/projects/ompl-residual-flask/extensions/flask_residual/native_tasks/cartpole.xml": "709c6ad3417418cc7be3e5a04f126a0429b0eaf37b7f5e1d0ad9218b44843d99",
+    "extensions/flask_residual/evidence/native_cart_protocol.json": "5b6d4d3f49b4b16e62e412279f2a2aa6c9aabe40ef7d75a1f903395d756f71b3",
+    "build/residual-review/query0-commands.jsonl": "927dc4bccbdaa60cdb76cf0cef906585ce5709b3379a203d9539cb2ee7814bba"
+  },
+  "rows": [
+    {
+      "case": 0,
+      "native_goal_error": 2.017813586041174e-09,
+      "native_goal_error_raw_l2": 2.0178135713446893e-09,
+      "physical_success": true,
+      "strict_1e3_pass": true,
+      "native_constraints_valid": true,
+      "steps": 250,
+      "command_hold_seconds": 0.05,
+      "execution_wall_seconds": 0.008414998999796808
+    }
+  ]
+}

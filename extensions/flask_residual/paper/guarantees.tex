@@ -1,0 +1,260 @@
+\newpage
+\pageheading{10. Stronger implemented guarantee: continuous affine flow and minimum output effort}
+\pair{
+\textbf{FLASK's unconstrained, fixed-time optimum}
+\[
+v_F\in\arg\min_{\eta(0)=\eta_a,\eta(T)=\eta_b}
+\int_0^T\|v\|^2\dd t.
+\]
+Every boundary-null variation $w$ satisfies
+\[
+\int_0^T v_F^\top w\dd t=0.
+\]
+Thus the paper's value is a relaxation bound:
+\[
+\mathcal C_F(T)\le\mathcal C^*_{\rm residual,L}(T)
+\le\mathcal C_{\rm accepted}(T).
+\]
+\[
+0\le\mathcal C_{\rm accepted}-\mathcal C^*_{\rm residual,L}
+\le\mathcal C_{\rm accepted}-\mathcal C_F.
+\]
+These bounds refer to the same continuous normal form, duration, endpoint jets,
+and output-effort objective. Native actuator energy is a different objective.
+
+\textbf{Local connector versus global route}
+\[
+\min_v\mathcal C(v\mid z_a,z_b,T)
+\quad\ne\quad
+\min_{\text{all obstacle-avoiding routes}}\mathcal C.
+\]
+A finite RRTConnect run gives a feasible route, not a finite-time global
+optimality certificate, in either the paper or this contribution.
+
+\textcolor{blue!65!black}{\textbf{Derived extension property: affine-family convergence}}\par
+This is derived for the extension, rather than quoted as a FLASK-paper theorem.
+Let $\mathcal N$ be the $L^2$ output-control variations that preserve the
+output endpoints, and let $\mathcal N_L$ span the first $L$ integrated-Legendre
+modes per output. For the affine continuous problem, assume the bounded residual
+endpoint operator $\mathcal H:\mathcal N\to\R^{n_\xi}$ is onto. Then, without
+additional active inequalities,
+\[
+\overline{\bigcup_L\mathcal N_L}=\mathcal N,\qquad
+\mathcal C^*_{L+1}(T)\le\mathcal C^*_L(T),\qquad
+\lim_{L\to\infty}\mathcal C^*_L(T)=\mathcal C^*(T).
+\]
+\textbf{Proof sketch.} Project the unrestricted minimum onto $\mathcal N_L$.
+Its endpoint defect tends to zero. Onto-ness in finite dimension supplies a
+right inverse within some fixed $\mathcal N_{L_0}$; use it to correct that defect.
+The corrected feasible controls converge in $L^2$ to the unrestricted minimum.
+Nested feasible families give monotone convergence of the minima.
+
+This is a property of the implemented family in exact arithmetic, not an
+automatic increasing-$L$ policy or a global-route guarantee. Fixed-$L$ runs and
+floating-point conditioning retain their stated limitations.
+
+}{
+\textbf{Exact affine continuous flow (new optional mode)}
+\[
+\dot\xi=F\xi+E\eta+Hv+b,\qquad
+\chi=(\xi,y,\dot y,\ldots,y^{(d)},1),\quad d=2q+L-1.
+\]
+\[
+\dot\chi=\mathcal A\chi,\qquad
+\xi(t)=\Pi_\xi e^{\mathcal A t}\chi(0),\qquad
+\Psi_T(c)=a+Mc.
+\]
+Polynomial derivative chains and $F,E,H,b$ form the constant matrix
+$\mathcal A$. Cache $\Pi_\xi e^{\mathcal A t_i}$ and $M$.
+\[
+\mathcal C(c)=\mathcal C_F(T)+c^\top Q_c c,\qquad Q_c\succ0.
+\]
+\[
+\boxed{c^*=U^{-1}(MU^{-1})^\dagger(\xi_b-a),\qquad Q_c=U^\top U.}
+\]
+\textbf{Proposition.} If $Mc=\xi_b-a$ is consistent, this is the unique
+global minimum in the chosen fixed-time polynomial family. If it also satisfies
+additional constraints, it remains the global minimum over that constrained
+family. The discrete-Euler/RK4 mode has the analogous statement for its declared
+numerical endpoint map.
+
+\textbf{Proof.} Write $z=Uc$. The constraint is $MU^{-1}z=\xi_b-a$.
+The pseudoinverse gives the minimum Euclidean norm solution; all other solutions
+add an orthogonal null vector. Strict positivity of $Q_c$ gives uniqueness.
+\[
+\text{No residual time-step truncation error in this affine mode.}
+\]
+For the integrated-Legendre basis,
+\[
+\partial_s^j b_\ell(1)\propto\int_0^1(1-s)^{q-j-1}P_{q+\ell}(2s-1)\dd s=0\ (j<q),
+\quad\int_0^1b_i^{(q)}b_j^{(q)}\dd s=\delta_{ij}.
+\]
+Orthogonality proves the endpoint conditions and diagonal effort metric.
+Matrix-exponential and polynomial arithmetic still have floating-point error;
+collision validation is still sampled. This is not global optimality over all
+durations, all curves, or all routes.
+}
+\vfill
+\smallnote{Implementation: \texttt{affine\_connector.hpp}; selectable as the steering type of the same author
+OMPL RRTConnect adapter. The regular integrator remains available. The normalized integrated-Legendre
+basis gives $Q_c=T^{1-2q}I$ for $R=I$ and avoids a poorly conditioned coefficient-effort metric.}
+\newpage
+\pageheading{11. Nonlinear optimality, sound conditional bounds, and the limits of inherited guarantees}
+\pair{
+\textbf{What changes when a nonlinear residual is added}
+\[
+\min_c\frac12c^\top Q_c c\quad\text{s.t.}\quad h(c)=\Psi_T(c)-\xi_b=0.
+\]
+Even with $Q_c\succ0$, the feasible set $h^{-1}(0)$ need not be convex.
+For an interior regular solution, the first-order conditions are
+\[
+h(c)=0,\qquad Q_c c+Dh(c)^\top\lambda=0.
+\]
+If $Z$ spans $\ker Dh(c)$, a sufficient strict local-minimum condition is
+\[
+Z^\top\!\left(Q_c+\sum_j\lambda_j\nabla^2h_j(c)\right)Z\succ0.
+\]
+At active inequalities, complementary multipliers must also be included.
+\[
+\text{small endpoint error}\ \centernot\Rightarrow\ \text{stationarity}
+\ \centernot\Rightarrow\ \text{global minimum}.
+\]
+\textbf{Implemented checks.} An effort-weighted linearized step replaces a
+coefficient-norm step. Optional polishing retains only feasible, valid motions
+with lower actual output effort. A relative equality-KKT residual is reported. A bounded, explicitly labelled
+legacy-basis feasibility fallback preserves useful root branches when the
+minimum-effort iteration stalls; it has no minimum-effort certificate.
+It does not certify second-order sufficiency or constraint-active optimality.
+
+\textbf{Local endpoint authority.} If $h$ is $C^1$ and
+$\operatorname{rank}Dh(c_*)=n_\xi$ at a root, the submersion theorem gives
+nearby attainable residual targets. This is an existence statement; it does not
+make a finite-budget solver globally convergent.
+}{
+\textbf{Conditional integration/hold accuracy bound}
+For an approximate continuous trajectory with defect at most $d$ and a uniform
+Lipschitz upper bound $L\ge0$ on a domain containing the full error tube,
+\[
+\|e(T)\|\le e^{LT}\|e(0)\|+G(L,T)d,\quad
+G(L,T)=\begin{cases}(e^{LT}-1)/L&L>0,\\T&L=0.\end{cases}
+\]
+If $\|\dot u_*\|\le B_u$ and the plant is $L_u$-Lipschitz in its command,
+midpoint zero-order hold adds the conditional bound
+\[
+\|e_{\rm hold}(T)\|\le G(L_x,T)L_u B_u h/2.
+\]
+A unit-Lipschitz obstacle-distance function has certified positive clearance if
+\[
+\min_i d(x_i,\mathcal O)>V\Delta t/2+E_{\rm trajectory}.
+\]
+\texttt{bounds.hpp} implements these conservative formulas. Sampled extrema
+are not automatically valid uniform constants; the caller must justify the
+constants and the containing domain. Overflow means an uninformative bound.
+
+\textbf{Why asymptotic optimality is not implemented here}
+\begin{gather*}
+\underbrace{\text{dense state/time/curve support}}_{\text{expanding basis and duration support}},\\
+\underbrace{\text{vanishing solve/integration errors}}_{\epsilon\to0},\\
+\underbrace{\text{appropriate optimal graph/cost updates}}_{\text{not first-solution RRTConnect}}
+\end{gather*}
+are additional obligations, together with robust reachability and clearance.
+Fixed $L$, fixed duration candidates, a bounded local solve and first-solution
+RRTConnect do not satisfy them merely by increasing the sample count. This
+release does not change the outer planner or claim those missing hypotheses.
+}
+\vfill
+\smallnote{Guaranteed implementation properties are narrower and useful: exact output-boundary preservation
+in real arithmetic; finite callback budgets (including at most one bounded feasibility fallback); strictly decreasing accepted endpoint-error steps;
+monotone feasible effort polishing; no residual resets; exact affine endpoint flow; and explicit rejection
+when numerical checks fail. Numeric diagnostics are distinguished from analytic theorems throughout.}
+\newpage
+\pageheading{12. New accuracy stage: plan the commands that the actuator actually holds}
+\pair{
+\textbf{Paper's continuous command and the v1 residual adaptation}
+\[
+ u_*^{\rm paper}(t)=\beta(\eta(t),v(t)),\qquad
+ u_*^{\rm v1}(t)=\Omega(\eta_c(t),v_c(t),\xi_c(t)).
+\]
+Our v1 exporter introduced midpoint zero-order hold:
+\[
+ u_i=u_*^{\rm v1}(t_i+h/2),\qquad u(t)=u_i\text{ on the hold}.
+\]
+That discretization is a v1 implementation choice, not the paper's continuous
+closed-form guarantee.
+\[
+\xi_c\text{ solves the continuous normal form};\quad
+x_h\text{ solves a different held-input problem}.
+\]
+The failed path in Section 9 demonstrates why checking the first equation does
+not certify the second.
+
+\textbf{New explicitly different sampled planning contract}
+Let $\varphi_h^u(X)$ be the analytical plant flow under a held physical command.
+Define
+\[
+\bar v_i(c)=\frac{\dot y_c(t_i+h)-\dot y_c(t_i)}h,
+\]
+\[
+X_{i+1/2}=\varphi_{h/2}^{u_i}(X_i),\qquad
+u_i=\Omega(\Phi(X_{i+1/2}),\bar v_i),\qquad
+X_{i+1}=\varphi_h^{u_i}(X_i).
+\]
+Here $\Omega(\Phi(X),v)$ abbreviates $\Omega(\eta,v,\xi)$.
+The implementation uses RK4 plant propagation and a bounded implicit fixed
+point for the held command. The physical state is carried across every hold.
+\[
+\eta_i^{\rm physical}=\pi_\eta\Phi(X_i)
+\quad\text{is checked against the physical goal;}\quad
+\eta_i^{\rm physical}\ne\eta_c(t_i)\text{ in general}.
+\]
+The polynomial is a virtual-input generator, not an assertion of exact
+continuous output tracking by the held actuator. The last reference terminal
+jet is calibrated by a small reported amount; the full physical goal is fixed.
+}{
+\textbf{Optional end-refinement algorithm (second-order output chains)}
+\begin{algorithmic}[1]
+\Require Validated output curves; complete initial/goal physical states
+\State Decode and cache the unchanged prefix using held-input propagation
+\State Anchor the last source jet to the carried physical state
+\State Parameterize its terminal reference jet and boundary-null coefficients
+\For{bounded endpoint-correction iterations}
+  \State Decode held commands and propagate the full analytical state
+  \State $e\gets X_T-X_{\rm goal}$
+  \If{$\|e\|_\infty\le\epsilon_{\rm shoot}$} \State \textbf{break} \EndIf
+  \State Estimate the full physical endpoint Jacobian with centered differences
+  \State Compute a rank-aware step; cap and backtrack against $\|e\|^2$
+  \State Reject on failed sensitivity/step/budget checks
+\EndFor
+\State Export only commands produced by the native inverse $\Omega$
+\State Replay the \emph{same} commands on a finer physical grid, without resets
+\State Check all physical goal coordinates, input bounds and trajectory constraints
+\State Return verified commands, or explicitly reject
+\end{algorithmic}
+\[
+\operatorname{Accepted}\Rightarrow
+\|X_T^{\rm replay}-X_{\rm goal}\|\le\epsilon_x
+\quad\text{on the declared independent numerical replay}.
+\]
+No additive actuator correction or measured-state feedback is used. Trial
+planning trajectories may violate query-domain constraints; only a final
+fully checked trajectory can be returned. Model chart/input checks are retained.
+
+\textbf{Implicit-decoder local condition.} If the uniform bounds give
+\[
+q=L_{\Omega,x}L_{f,u}G(L_{f,x},h/2)<1,
+\]
+the fixed-point map is a contraction on an invariant domain. The bounded code
+checks numerical convergence; it does not infer this global bound from samples.
+\[
+t_{\rm total\ planning}=t_{\rm search}+t_{\rm end\ refinement};
+\quad\text{execution wall time remains separate}.
+\]
+}
+\vfill
+\smallnote{Implementation: \texttt{sampled\_decode.hpp}. This is an optional analytical planning mode, not a
+change to the learned Euler architecture or an execution wrapper. It currently supports uniform order-two
+chains and models supplying analytical physical dynamics, encoding, native inverse and validity callbacks.
+The last-edge correction need not succeed when constraints, controllability or the finite basis prevent it.
+The held-flow endpoint problem is different: this accuracy correction does not inherit the continuous-affine
+minimum-effort certificate. No global optimum is claimed for the corrected held-command plan.}
+\input{strengthened_results.tex}

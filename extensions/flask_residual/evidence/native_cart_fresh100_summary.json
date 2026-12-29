@@ -1,0 +1,37 @@
+{
+  "protocol": "100 fresh native_balance_move queries, query seed 20261229; frozen algorithm before cohort; no tracker or action clipping; actual 0.05 s commands",
+  "planning_attempts": 100,
+  "planning_successes": 100,
+  "native_execution_successes": 100,
+  "strict_endpoint_1e3_successes": 100,
+  "worst_raw_native_endpoint_l2": 0.00041139307976791013,
+  "timing": {
+    "search_seconds": {
+      "median": 1.120221342,
+      "p95": 31.337086813749995,
+      "max": 57.85781934200001
+    },
+    "end_refinement_seconds": {
+      "median": 0.0021897765,
+      "p95": 0.016726757699999997,
+      "max": 0.047683072
+    },
+    "planning_wall_seconds": {
+      "median": 1.124838535,
+      "p95": 31.3600636883,
+      "max": 57.90553312900001
+    },
+    "model_cache_seconds": {
+      "median": 0.000456531,
+      "p95": 0.0007318117,
+      "max": 0.000791586
+    }
+  },
+  "evidence_sha256": {
+    "planning.jsonl": "36097ea9142b33b04bb967d7b5249917c1d2c2e3cb085d0dd4aa63b9569a8fb5",
+    "native_validation.json": "71ad8b5b91d42b0753bfba0e441706ee6000b8581d603f96155bbe5d3db6549f",
+    "protocol.json": "5b6d4d3f49b4b16e62e412279f2a2aa6c9aabe40ef7d75a1f903395d756f71b3",
+    "frozen_algorithm.json": "186836d60c470e958166a0fa4bc57208b5f98e5c513c6e521cc7456caa009f9f",
+    "command_traces.jsonl": "4f7024e8844b4c30f80e1ad816f7c6f817a3109bc240315224a6e40cf7660b0c"
+  }
+}

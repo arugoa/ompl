@@ -1,0 +1,18 @@
+{
+  "all_original_connector_example_benchmark_sources_identical": true,
+  "files": {
+    "include/flask_residual/affine_connector.hpp": true,
+    "include/flask_residual/bounds.hpp": true,
+    "include/flask_residual/connector.hpp": true,
+    "include/flask_residual/ompl_rrtconnect.hpp": true,
+    "include/flask_residual/sampled_decode.hpp": true,
+    "examples/models.hpp": true,
+    "examples/native_replay.hpp": true,
+    "src/benchmark.cpp": true,
+    "src/benchmark_affine.cpp": true,
+    "src/benchmark_hard_cart.cpp": true,
+    "src/benchmark_ompl.cpp": true,
+    "src/benchmark_sampled.cpp": true,
+    "src/model_parity.cpp": true
+  }
+}

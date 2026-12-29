@@ -1,6 +1,8 @@
 The Open Motion Planning Library (OMPL)
 =======================================
 
+**Research fork:** [Analytical residual FLASK extension — review, build, tests and results](RESIDUAL_FLASK.md).
+
 **OMPL** is an open source sampling-based motion planning library
 
 - Over 40 sampling-based planning algorithms (RRT-Connect, PRM, KPIECE, RRT*, and **many more**) across more than 20 state spaces (SE(3), Euclidean space, and others)

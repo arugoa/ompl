@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="(empty)"
+	tests="8"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname=""
+	time="0"
+	timestamp="2026-12-29T12:51:16"
+	>
+	<testcase name="connector" classname="connector" time="0.0189007" status="run">
+		<properties/>
+		<system-out>success error=6.45308e-09 iterations=3
+success affine_error=5.55112e-17
+connector tests passed
+</system-out>
+	</testcase>
+	<testcase name="ompl_directed_planner" classname="ompl_directed_planner" time="0.051583" status="run">
+		<properties/>
+		<system-out>direct_ompl success=1 planning_us=17173.9 attempts=1
+obstacle_ompl success=1 failure= edges=3 attempts=318 planning_us=5123.97
+obstacle native error=1.45414e-05 max_edge_native_error=1.45414e-05
+author parity, directed OMPL search, global carry and native replay passed
+</system-out>
+	</testcase>
+	<testcase name="properties" classname="properties" time="0.0158638" status="run">
+		<properties/>
+		<system-out>boundary orders 1/2/4, analytic sensitivities, Euler recurrence, grid rejection, NaN and singularity tests passed
+</system-out>
+	</testcase>
+	<testcase name="batch_validity" classname="batch_validity" time="0.00474096" status="run">
+		<properties/>
+		<system-out>batch validity hook on coarse/fine grids and invalid-unit rejection passed
+</system-out>
+	</testcase>
+	<testcase name="optimality" classname="optimality" time="0.00241339" status="run">
+		<properties/>
+		<system-out>affine effort old=0.66933 minimum=0.662565 KKT=9.6096e-17
+nonlinear feasible=0.296092 polished=0.296092 known minimum=0.296092 KKT=3.35743e-07
+affine global finite-basis optimum and nonlinear stationarity tests passed
+</system-out>
+	</testcase>
+	<testcase name="conditional_bounds" classname="conditional_bounds" time="0.00148747" status="run">
+		<properties/>
+		<system-out>conditional integration/hold/clearance bounds passed
+</system-out>
+	</testcase>
+	<testcase name="sampled_native_refinement" classname="sampled_native_refinement" time="0.0651323" status="run">
+		<properties/>
+		<system-out>held-command planning: hard native error=3.87827e-08, deterministic unchanged commands, bounds and unreachable rejection passed
+</system-out>
+	</testcase>
+	<testcase name="continuous_affine_flow" classname="continuous_affine_flow" time="0.00979643" status="run">
+		<properties/>
+		<system-out>exact continuous affine flow max error=1.33948e-15; RK4 seven-step error=6.67197e-06; continuous finite-basis global optimum passed
+exact affine steering through unmodified author OMPL RRTConnect passed
+</system-out>
+	</testcase>
+</testsuite>

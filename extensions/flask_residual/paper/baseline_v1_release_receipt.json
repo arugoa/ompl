@@ -1,0 +1,78 @@
+{
+  "created_utc": "2026-12-28T23:48:31.671112+00:00",
+  "status": "tested local connector contribution; universal native execution qualification blocked",
+  "source_location": "contributions/flask_residual",
+  "ompl_commit": "da4e0583423de6836f08707d3087458f301c5c29",
+  "ompl_source_modified": false,
+  "build": "CMake Release; GCC 13.3; Eigen3; actual unmodified author OMPL C++ library; no VAMP or Python OMPL bindings",
+  "timing": "CPU affinity 6 on shared Ryzen 7800X3D host; three repetitions of identical 2000-query local cohort; medians per query before cross-query quantiles; OMPL 120-query cohort one run",
+  "integration": "explicit analytical RK4; Euler compatibility separately regression-tested; no learned source changed",
+  "tests": {
+    "ctest": "4/4 passed",
+    "test_targets": [
+      "connector",
+      "ompl_directed_planner",
+      "properties",
+      "batch_validity"
+    ],
+    "property_checks": [
+      "boundary orders 1/2/4",
+      "fixed-size sensitivities vs finite differences",
+      "Euler recurrence",
+      "coarse-grid false solution rejection",
+      "invalid/singular inputs",
+      "warm residual starts",
+      "optional batch validity"
+    ],
+    "independent_python": "1000 native RHS contexts and 40 command traces passed",
+    "mujoco": "4.0.0; 1000 RHS contexts and 40 traces passed",
+    "final_trace_identity": {
+      "byte_identical_to_validated_release_multi_traces": true,
+      "sha256": "a1a5885aa81e9de206b9a3bacc1d9439ae52a19aee59a78e94814678326fef7c"
+    }
+  },
+  "pdf": {
+    "pages": 9,
+    "warnings": []
+  },
+  "source_sha256": {
+    "CMakeLists.txt": "adc632eea15b550198f7a6c389562eeed238008e478264459dbd1b47acb63a56",
+    "LICENSE": "8f08828f674e1f1c024e656b5be2f3de1f4955fc96f7c9a361fb568a1af3c697",
+    "README.md": "96de71845937dee203aebe008abb47d0d5ee31c9e046a168934b47a7c6165707",
+    "SOURCES.md": "32a5b3bebd729b103b6fc843374aba66f8ce2374c61455d45efa3a0ee97bef27",
+    "examples/models.hpp": "9a19d3acba6a01cbf89597417ad0d2fe489e394ccb0a7066c371f54d8f92fe09",
+    "examples/native_replay.hpp": "9d112b08167443a4fa95d096a9357256a992f41892498009dfde4897196e373e",
+    "include/flask_residual/connector.hpp": "78a26984ac59911df5e0c12cb09f32cd8b239ec18d79978c6ff720070f273c8c",
+    "include/flask_residual/ompl_rrtconnect.hpp": "7b59a794f7dcd7a2bd16b498a6e494d113ba8a9a8cd86c0320ddb0c9dc7b9e1f",
+    "paper/design_comparison.tex": "a6b9a83da795e760db701bf3886dedcd239f38189147450e7a36478fa9b4f08d",
+    "paper/results.tex": "9d81800fdb72e40ac3bd2f176390989ee5e00d5f08a1da4e0f6134d8f2c629d1",
+    "paper/summary.json": "f7c2dd518932c5351a09105eef11d389939f56f484ba0968663acd7354241cc0",
+    "scripts/reproduce.sh": "7fe444d137196ec420ddc67f4beb09b9a86b8fd9693ef69e8db6abe8d4d6e266",
+    "scripts/summarize.py": "cf5398e9b924773741ea4aff0d2e747242508657b2aeb9a4167ffd751f541d42",
+    "src/benchmark.cpp": "5801bbcf71d3bb1605936ce1947f92195178dd6b26f16de37c62c42d31d76a0c",
+    "src/benchmark_hard_cart.cpp": "d56c333a62781aac011cc99d9728e7f15f4e63be3cf3ca57f7ac3e3eadcba1e6",
+    "src/benchmark_ompl.cpp": "e0ce9613532e4f2e902da22b9a941cee87a02dacdc02e1d163cb40d3a80d0651",
+    "src/model_parity.cpp": "d62c1137f25a8aef83245d4bb49ad0d3b5bd8e7fb21e714b5d1be125fcb36301",
+    "tests/test_batch.cpp": "fa4f23928e81b1e0f66ad2699f29324938bf37d8170c35521adf113b1ac77eea",
+    "tests/test_connector.cpp": "ddb04eff3c103051232c71a98008c89e88c288fbfb22d8c837a179c863948276",
+    "tests/test_ompl.cpp": "5b9c3e7c68381947a7709f611156ee408e2e7d68db5047f4d452a4b142e34f20",
+    "tests/test_properties.cpp": "1ce3f81b2305a92594c64732b113f9015a17b377e0731cffe1ead6cdc5673afb",
+    "tests/verify_models.py": "181fbe28c560853e16363ed36c75c9667c9e1e1b88b9d7b3504c0525eeaf9e34",
+    "tests/verify_mujoco.py": "4c228936d711db4d2204f12f16b5c4999ed8531db37cfc06f5b53cfbd599c789"
+  },
+  "evidence_semantics": {
+    "verified_plan": "chart and command preparation only",
+    "native_goal_pass": "finite native endpoint error below 1e-3; not a continuous collision certificate",
+    "refinement_us": "separately timed end-refinement phase wall time; not execution reconnection time"
+  },
+  "limitations": [
+    "provided regular smooth analytical normal form only",
+    "uniform output chain orders",
+    "sampled validity only",
+    "bounded solver may reject reachable targets",
+    "no completeness or transferred optimality guarantee",
+    "no automatic chart switching or contact/hybrid resets",
+    "full-edge OMPL adapter only",
+    "native finite-hold execution fails one of ten returned hard cart paths even at 25us"
+  ]
+}

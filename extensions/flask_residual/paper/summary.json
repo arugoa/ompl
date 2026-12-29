@@ -1,0 +1,255 @@
+{
+  "protocol": "Two distinct 2000-query seeds; matched endpoints identical to v1. Three timing repetitions per identical fast/affine/hard case, followed by cross-case quantiles; full held-refinement timings use one qualification run per seed. CPU affinity 6 on a shared host, Release GCC13.3. Hard paths reuse matched query endpoints; not additional independent queries.",
+  "matched_goal_max_difference": 0.0,
+  "baseline_returns_lost": [],
+  "baseline_returned": 1983,
+  "cohorts": {
+    "matched": {
+      "queries": 2000,
+      "chart_returned": 1994,
+      "held_verified": 1994,
+      "max_physical_error": 1.452512186790569e-08,
+      "max_reference_terminal_shift": 3.106279817363106e-05,
+      "chart_failures": {
+        "correction_budget_exhausted": 6
+      },
+      "held_failures": {},
+      "selected_motion_fallbacks": 43
+    },
+    "fresh": {
+      "queries": 2000,
+      "chart_returned": 1992,
+      "held_verified": 1992,
+      "max_physical_error": 1.377791630283112e-08,
+      "max_reference_terminal_shift": 3.225553633600983e-05,
+      "chart_failures": {
+        "correction_budget_exhausted": 8
+      },
+      "held_failures": {},
+      "selected_motion_fallbacks": 48
+    }
+  },
+  "models": {
+    "dfki_acrobot_collocated": {
+      "baseline_returned": 200,
+      "matched_returned": 200,
+      "fresh_returned": 200,
+      "connector_us": {
+        "median": 144.952,
+        "p95": 208.0502
+      },
+      "end_refinement_ms": {
+        "median": 13.132616500000001,
+        "p95": 16.6223292
+      },
+      "max_physical_error": 1.359116034517665e-08
+    },
+    "dfki_acrobot_noncollocated": {
+      "baseline_returned": 200,
+      "matched_returned": 200,
+      "fresh_returned": 200,
+      "connector_us": {
+        "median": 164.947,
+        "p95": 222.13725
+      },
+      "end_refinement_ms": {
+        "median": 14.2431965,
+        "p95": 18.877653699999996
+      },
+      "max_physical_error": 1.719887563762812e-10
+    },
+    "dfki_pendubot_collocated": {
+      "baseline_returned": 200,
+      "matched_returned": 200,
+      "fresh_returned": 200,
+      "connector_us": {
+        "median": 144.1535,
+        "p95": 188.68044999999995
+      },
+      "end_refinement_ms": {
+        "median": 13.349060999999999,
+        "p95": 16.31927045
+      },
+      "max_physical_error": 8.56823607981156e-09
+    },
+    "dfki_pendubot_noncollocated": {
+      "baseline_returned": 200,
+      "matched_returned": 200,
+      "fresh_returned": 200,
+      "connector_us": {
+        "median": 141.1995,
+        "p95": 171.09285
+      },
+      "end_refinement_ms": {
+        "median": 13.890792000000001,
+        "p95": 19.571280999999974
+      },
+      "max_physical_error": 1.093001569794861e-08
+    },
+    "mit_planar_quad_partial": {
+      "baseline_returned": 200,
+      "matched_returned": 200,
+      "fresh_returned": 200,
+      "connector_us": {
+        "median": 85.8745,
+        "p95": 225.50894999999986
+      },
+      "end_refinement_ms": {
+        "median": 8.259894500000001,
+        "p95": 14.33072109999997
+      },
+      "max_physical_error": 4.265812794100981e-12
+    },
+    "repo_acrobot_collocated": {
+      "baseline_returned": 200,
+      "matched_returned": 200,
+      "fresh_returned": 200,
+      "connector_us": {
+        "median": 157.1445,
+        "p95": 506.5646499999999
+      },
+      "end_refinement_ms": {
+        "median": 14.777185500000002,
+        "p95": 33.0500027
+      },
+      "max_physical_error": 1.452512186790569e-08
+    },
+    "repo_acrobot_noncollocated": {
+      "baseline_returned": 200,
+      "matched_returned": 200,
+      "fresh_returned": 200,
+      "connector_us": {
+        "median": 170.475,
+        "p95": 623.3353999999993
+      },
+      "end_refinement_ms": {
+        "median": 15.871449,
+        "p95": 33.79867169999998
+      },
+      "max_physical_error": 2.944182071483936e-10
+    },
+    "repo_cart_collocated": {
+      "baseline_returned": 183,
+      "matched_returned": 194,
+      "fresh_returned": 192,
+      "connector_us": {
+        "median": 121.9545,
+        "p95": 475.3886499999999
+      },
+      "end_refinement_ms": {
+        "median": 8.3478435,
+        "p95": 19.377681449999994
+      },
+      "max_physical_error": 8.176482330101923e-11
+    },
+    "repo_cart_noncollocated": {
+      "baseline_returned": 200,
+      "matched_returned": 200,
+      "fresh_returned": 200,
+      "connector_us": {
+        "median": 98.57650000000001,
+        "p95": 296.92754999999994
+      },
+      "end_refinement_ms": {
+        "median": 8.910014499999999,
+        "p95": 19.746678749999997
+      },
+      "max_physical_error": 5.991497333291018e-09
+    },
+    "repo_towed_mass": {
+      "baseline_returned": 200,
+      "matched_returned": 200,
+      "fresh_returned": 200,
+      "connector_us": {
+        "median": 69.07,
+        "p95": 135.31099999999998
+      },
+      "end_refinement_ms": {
+        "median": 11.003176499999999,
+        "p95": 17.914196499999996
+      },
+      "max_physical_error": 2.780099233614336e-14
+    }
+  },
+  "affine": {
+    "queries": 1000,
+    "rk4_returned": 1000,
+    "exact_returned": 1000,
+    "rk4_us": {
+      "median": 45.205,
+      "p95": 67.98295
+    },
+    "exact_us": {
+      "median": 17.399,
+      "p95": 27.3105
+    },
+    "median_paired_speedup": 2.5975500974141696,
+    "max_exact_endpoint_error": 1.672273430841642e-15,
+    "max_rk4_error_on_continuous_flow": 2.2748546922094138e-09,
+    "rk4_setup_us": 102.919,
+    "exact_setup_us": 170.463
+  },
+  "saved_hard_paths": {
+    "paths": 10,
+    "held_verified": 10,
+    "max_physical_error": 3.878272198105836e-08,
+    "end_refinement_ms": {
+      "median": 17.217465,
+      "p95": 40.11293414999999
+    },
+    "max_reference_terminal_shift": 1.9296077492936717e-07
+  },
+  "ompl": {
+    "cart_local_ompl": {
+      "queries": 100,
+      "returned": 100,
+      "planning_us": {
+        "median": 220.187,
+        "p95": 245.9519
+      },
+      "cold_query_us": {
+        "median": 253.131,
+        "p95": 278.4828
+      },
+      "search_us": {
+        "median": 123.191,
+        "p95": 139.45205
+      },
+      "refinement_us": {
+        "median": 60.21400000000001,
+        "p95": 64.18035
+      }
+    },
+    "towed_obstacle_ompl": {
+      "queries": 20,
+      "returned": 20,
+      "planning_us": {
+        "median": 1824.595,
+        "p95": 6912.105450000003
+      },
+      "cold_query_us": {
+        "median": 1944.8415,
+        "p95": 7058.453900000002
+      },
+      "search_us": {
+        "median": 1604.7404999999999,
+        "p95": 6059.901950000002
+      },
+      "refinement_us": {
+        "median": 149.676,
+        "p95": 543.3042500000003
+      },
+      "native_goal_pass": 20,
+      "min_native_clearance": 0.003538758267586373
+    }
+  },
+  "independent_validation": {
+    "unique_rhs_contexts": 1000,
+    "mujoco_version": "4.0.0",
+    "mujoco_traces": 90,
+    "python_traces": 90,
+    "mujoco_max_goal_error": 3.8120331884098324e-08,
+    "mujoco_rhs_max_abs": 1.1368683772161603e-13,
+    "cart_realization": "matched analytical mass/bias coefficients; approximate comparison separately retained"
+  }
+}

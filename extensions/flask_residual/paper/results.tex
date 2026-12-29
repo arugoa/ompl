@@ -1,0 +1,30 @@
+\small
+\par
+\begin{tabular}{lrrrrr}
+\toprule
+Analytical chart (200 queries each) & Fixed $T$: returned & Multi-$T$: returned & Connector median ($\mu$s) & Connector p95 ($\mu$s) & Max native $\ell_2$ error \\
+\midrule
+DFKI acrobot variant / collocated & 200 & 200 & 166.7 & 209.5 & $2.18\times10^{-5}$ \\
+DFKI acrobot variant / noncollocated & 200 & 200 & 198.1 & 252.0 & $3.07\times10^{-5}$ \\
+DFKI pendubot / collocated & 200 & 200 & 160.2 & 192.1 & $2.55\times10^{-6}$ \\
+DFKI pendubot / noncollocated & 200 & 200 & 166.1 & 195.0 & $4.10\times10^{-6}$ \\
+MIT planar quadrotor & 191 & 200 & 76.1 & 117.9 & $1.74\times10^{-5}$ \\
+Repository acrobot / collocated & 145 & 200 & 180.7 & 543.2 & $1.25\times10^{-4}$ \\
+Repository acrobot / noncollocated & 128 & 200 & 199.6 & 653.3 & $1.05\times10^{-4}$ \\
+Repository cart / collocated & 157 & 183 & 128.9 & 482.3 & $2.50\times10^{-4}$ \\
+Repository cart / noncollocated & 162 & 200 & 123.9 & 334.6 & $5.12\times10^{-4}$ \\
+Repository towed mass & 102 & 200 & 70.5 & 143.4 & $2.03\times10^{-6}$ \\
+\bottomrule
+\end{tabular}\par\smallskip
+\[1000/1000\ \text{constructed attainable queries},\qquad983/1000\ \text{independent local queries},\qquad1983/1983\ \text{returned native replays below }10^{-3}.\]
+\smallnote{Connector times include failed earlier duration attempts, endpoint solving, and coarse/fine decoded checks; precomputed model/duration tables are reused. Three repetitions of identical queries are timing repetitions only. Each row has 100 constructed and 100 independent queries. Errors are raw full-state norms with mixed units, not distances in metres. Native holds: 0.5 ms; all controls are unchanged. Command preparation and physical replay are additional costs.}
+\par\smallskip\begin{tabular}{lrrrr}
+\toprule
+Actual author OMPL RRTConnect & Returned & Planning median ($\mu$s) & Search median ($\mu$s) & End-refinement wall median ($\mu$s) \\
+\midrule
+Local cart & 100/100 & 165.0 & 98.3 & 49.0 \\
+Towed mass around obstacle & 20/20 & 1551.8 & 1373.3 & 143.1 \\
+\bottomrule
+\end{tabular}\par\smallskip
+\smallnote{Planning includes setup, search, separately timed end refinement and path export; model-cache construction is separately recorded. Cart is a local direct-connection cohort. The obstacle cohort requires multi-edge search: 20/20 native replays pass, with positive sampled native clearance. Independent Python and raw MuJoCo realizations validate 40 predetermined command traces; 1000 native-RHS contexts agree. These are analytical-plant tests, not dm\_control/ManiSkill task success rates.}
+\par\textbf{Qualification:} the 17 rejected direct-cart queries remain a hard planning/execution stress test. Only 10/17 produce a chart-verified RRT path, and 1/17 reaches the native goal at a 0.5 ms hold. See the next page; the extension is not qualified as a universal accurate microsecond planner.

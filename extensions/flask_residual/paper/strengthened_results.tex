@@ -1,0 +1,32 @@
+\newpage
+\pageheading{13. Strengthened qualification: accuracy and speed with distinct contracts}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Chart (200 queries per seed) & V1 returns & New matched & New fresh & Connector median ($\mu$s) & End refinement median (ms) & Worst native $\ell_2$ error \\
+\midrule
+DFKI elbow-actuated / coll. & 200 & 200 & 200 & 145.0 & 13.13 & $1.36\times10^{-8}$ \\
+DFKI elbow-actuated / noncoll. & 200 & 200 & 200 & 164.9 & 14.24 & $1.72\times10^{-10}$ \\
+DFKI pendubot / coll. & 200 & 200 & 200 & 144.2 & 13.35 & $8.57\times10^{-9}$ \\
+DFKI pendubot / noncoll. & 200 & 200 & 200 & 141.2 & 13.89 & $1.09\times10^{-8}$ \\
+Planar quadrotor & 200 & 200 & 200 & 85.9 & 8.26 & $4.27\times10^{-12}$ \\
+Repository acrobot / coll. & 200 & 200 & 200 & 157.1 & 14.78 & $1.45\times10^{-8}$ \\
+Repository acrobot / noncoll. & 200 & 200 & 200 & 170.5 & 15.87 & $2.94\times10^{-10}$ \\
+Repository cart / coll. & 183 & 194 & 192 & 122.0 & 8.35 & $8.18\times10^{-11}$ \\
+Repository cart / noncoll. & 200 & 200 & 200 & 98.6 & 8.91 & $5.99\times10^{-9}$ \\
+Towed mass & 200 & 200 & 200 & 69.1 & 11.00 & $2.78\times10^{-14}$ \\
+\bottomrule
+\end{tabular}\par\smallskip
+\[\text{Matched: }1994/2000,\qquad\text{fresh: }1992/2000,\qquad\text{no v1 returned query lost; identical matched endpoints.}\]
+\smallnote{Each cohort includes 1000 constructed and 1000 independent queries. Every returned connection passes the full held-input physical endpoint check at the original 0.5 ms command period. Unreturned queries remain explicit bounded-solver failures. Errors are raw mixed-unit full-state norms. Connector times include attempted durations and feasibility fallbacks; end refinement additionally includes held-command construction and finer native validation. The latter is milliseconds, and must not be described as microsecond total planning.}\par\smallskip
+\begin{tabular}{p{.46\linewidth}p{.46\linewidth}}
+\toprule
+\textbf{Exact affine fast path} & \textbf{Previously failing held-actuator paths}\\\midrule
+1000/1000 identical queries pass in both modes. Warm median: RK4 $45.2\,\mu s$; exact affine $17.4\,\mu s$. Median paired speedup $2.60\times$. Cold model-cache setup: RK4 $102.9\,\mu s$; exact $170.5\,\mu s$. & Same ten saved RRT paths: old export gives 1/10 native goals at 0.5 ms holds; revised complete-endpoint refinement gives 10/10. Worst C++ native error $3.88\times10^{-8}$. End-refinement median $17.22$ ms.\\
+The continuous exact-affine endpoint error is at most $1.67\times10^{-15}$. This is a fixed-time, finite-family continuous minimum; final held-actuator refinement solves a different endpoint problem. & Independent Python and MuJoCo validate 90 unchanged-command traces (40 matched, 40 fresh, 10 hard), with sampled physical bounds checked in MuJoCo. One shared set of 1000 RHS contexts is checked, not 3000 independent contexts.\\
+\bottomrule
+\end{tabular}\par\smallskip
+\smallnote{Timing repetitions are three measurements of the same cases, not additional independent cases. All times use CPU affinity 6 on a shared host. The exact-affine comparison is interleaved on identical queries. Hard-path endpoints overlap the matched query cohort. The 17 original hard queries are not all solved by the saved-path repair: ten existing paths are requalified; bounded search can still fail.}\par
+\smallnote{Optional configuration, same final $10^{-3}$ physical acceptance: internal iteration stopping $10^{-3}/(2\sqrt{n_x})$ retains 1994/1992 local returns. Single-run end-refinement medians fall to 1.47/1.45 ms, worst native errors $7.91\times10^{-5}/9.45\times10^{-5}$. The same ten hard paths pass with worst $2.31\times10^{-4}$; hard median remains 16.63 ms. Default strict stopping is unchanged.}\par
+\textbf{Submission scope.} This is an optional normal-form residual connector with an affine fast path and explicit sampled-actuator planning. It does not claim a new definition of partial flatness, global optimality of RRTConnect, contact-mode support, high-DOF VAMP performance, robustness to arbitrary model error, or a universal fixed microsecond budget.
+\par\smallnote{Related work: Ramasamy, Wu and Sreenath, \href{https://www.roboticsproceedings.org/rss10/p53.pdf}{\emph{Dynamically Feasible Motion Planning through Partial Differential Flatness}}, RSS 2014. Partial-flatness/residual planning is established background; the prospective contribution is its FLASK integration, affine specialization and actuator-held accuracy qualification.}
