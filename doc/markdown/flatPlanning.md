@@ -281,3 +281,10 @@ if setup.solve(1.0):
 
 `toFlatState` returns a NumPy array, and `fromFlatState` takes one.
 To write a chart in Python, subclass `ob.FlatChart`, call `super().__init__(dimension)`, override `difference(from_, to, out)` and `advance(from_, delta, out)` so they write their result into `out`, call `setPeriods` to mark wrapping coordinates, and pass an instance to `FlatStateSpace` as `chart=`.
+
+## Residual dynamics
+
+For analytical normal forms that retain unactuated residual coordinates, see
+[Steering with residual dynamics](residualPlanning.html). The residual extension
+uses forward propagation and endpoint-null output corrections; ordinary fully
+flat steering remains available without these additional solves.
